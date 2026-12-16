@@ -370,3 +370,7 @@ p { margin: 0 0 1.1em; }
 .footer-links a:hover { color: var(--accent); }
 
 [hidden] { display: none !important; }
+
+.signup-form .signup-first { flex: 1 1 180px; min-width: 0; background: transparent; border: 1px solid var(--line); color: var(--text); font: inherit; padding: 0.9rem 1rem; }
+.signup-form .signup-first:focus { outline: none; border-color: var(--accent); }
+.btn:disabled { opacity: 0.6; cursor: default; }

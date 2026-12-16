@@ -15,11 +15,15 @@ const SITE = {
     email:     "mailto:n8stunes@gmail.com"
   },
 
-  // Mailing list: paste the form "action" URL from your email service
-  // (MailerLite, Buttondown, Mailchimp...). Until then, the signup
-  // box tells visitors the list is coming and offers your email.
-  signupAction: "",
-  signupEmailField: "email"   // the field name your service expects
+  // Mailing list: signups go to the Google Form owned by n8stunes@gmail.com,
+  // which records them in its linked Google Sheet.
+  signup: {
+    formId: "1FAIpQLSfc_hj027Bw6E6DMGjLmEddSlTADbDoRVcvnWhAPAHlOlQ9gg",
+    emailField: "entry.332603590",
+    firstNameField: "entry.1677224717",
+    sourceField: "entry.330262698",
+    source: "Website"
+  }
 };
 
 /* ---------------- nothing below needs editing ---------------- */
@@ -64,20 +68,30 @@ const SITE = {
 
   document.querySelectorAll(".signup-form").forEach(function (form) {
     const status = form.parentElement.querySelector(".signup-status");
-    const input = form.querySelector('input[type="email"]');
-    if (SITE.signupAction) {
-      form.action = SITE.signupAction;
-      form.method = "post";
-      input.name = SITE.signupEmailField;
-    } else {
-      form.addEventListener("submit", function (e) {
-        e.preventDefault();
-        if (status) {
-          status.innerHTML = 'The mailing list opens soon. In the meantime, say hello at ' +
-            '<a href="mailto:n8stunes@gmail.com">n8stunes@gmail.com</a>.';
-        }
-      });
-    }
+    const cfg = SITE.signup;
+    const formUrl = "https://docs.google.com/forms/d/e/" + cfg.formId;
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      const email = form.querySelector('input[type="email"]').value.trim();
+      const firstEl = form.querySelector('input[name="first"]');
+      const button = form.querySelector("button");
+      const data = new URLSearchParams();
+      data.append(cfg.emailField, email);
+      if (firstEl && firstEl.value.trim()) data.append(cfg.firstNameField, firstEl.value.trim());
+      data.append(cfg.sourceField, cfg.source);
+      button.disabled = true;
+      status.textContent = "Adding you...";
+      fetch(formUrl + "/formResponse", { method: "POST", mode: "no-cors", body: data })
+        .then(function () {
+          form.hidden = true;
+          status.textContent = "You're on the list. Thanks for listening.";
+        })
+        .catch(function () {
+          button.disabled = false;
+          status.innerHTML = 'Something went wrong. You can <a href="' + formUrl +
+            '/viewform" target="_blank" rel="noopener">sign up here instead</a>.';
+        });
+    });
   });
 
   document.querySelectorAll("[data-year]").forEach(function (el) {
