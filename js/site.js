@@ -70,15 +70,30 @@ const SITE = {
     const status = form.parentElement.querySelector(".signup-status");
     const cfg = SITE.signup;
     const formUrl = "https://docs.google.com/forms/d/e/" + cfg.formId;
+    const loadedAt = Date.now();
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       const email = form.querySelector('input[type="email"]').value.trim();
+      const trap = form.querySelector('input[name="website"]');
+      // Spam guard 1: bots fill the hidden field or submit within seconds.
+      // Pretend it worked, but send nothing.
+      if ((trap && trap.value) || Date.now() - loadedAt < 3000) {
+        form.hidden = true;
+        status.textContent = "You're on the list. Thanks for listening.";
+        return;
+      }
+      // Spam guard 2: Gmail addresses stuffed with dots are a common bot
+      // pattern. Still recorded, but tagged so they can be reviewed.
+      const local = email.split("@")[0] || "";
+      const domain = (email.split("@")[1] || "").toLowerCase();
+      const suspicious = (domain === "gmail.com" || domain === "googlemail.com") &&
+        (local.match(/\./g) || []).length >= 3;
       const firstEl = form.querySelector('input[name="first"]');
       const button = form.querySelector("button");
       const data = new URLSearchParams();
       data.append(cfg.emailField, email);
       if (firstEl && firstEl.value.trim()) data.append(cfg.firstNameField, firstEl.value.trim());
-      data.append(cfg.sourceField, cfg.source);
+      data.append(cfg.sourceField, suspicious ? cfg.source + " (check)" : cfg.source);
       button.disabled = true;
       status.textContent = "Adding you...";
       fetch(formUrl + "/formResponse", { method: "POST", mode: "no-cors", body: data })
